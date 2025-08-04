@@ -1,0 +1,67 @@
+package EscanerRed;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+
+public class EscanerRed {
+
+    // Método que hace ping a una IP y devuelve true si responde
+    public static boolean hacerPing(String ip) {
+        try {
+            Process proceso = Runtime.getRuntime().exec("ping -n 1 -w 100 " + ip); // "-n 1" en Windows, usa "-c 1" en Linux
+            BufferedReader lector = new BufferedReader(new InputStreamReader(proceso.getInputStream()));
+            String linea;
+            while ((linea = lector.readLine()) != null) {
+                if (linea.contains("TTL=")) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Error al hacer ping a " + ip);
+        }
+        return false;
+    }
+
+    // Método para obtener la dirección MAC usando el comando arp
+    public static String obtenerMAC(String ip) {
+        try {
+            Process proceso = Runtime.getRuntime().exec("arp -a " + ip);
+            BufferedReader lector = new BufferedReader(new InputStreamReader(proceso.getInputStream()));
+            String linea;
+            while ((linea = lector.readLine()) != null) {
+                if (linea.contains(ip)) {
+                    String[] partes = linea.trim().split("\\s+");
+                    if (partes.length >= 2) {
+                        return partes[1];  // En Windows la MAC está en la segunda columna
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Error al obtener MAC para " + ip);
+        }
+        return "MAC no encontrada";
+    }
+
+    public static void main(String[] args) {
+        String subred = "192.168.1.";  // Cambia este valor según tu red local
+        int inicio = 1;
+        int fin = 30; // Puedes cambiar a 254 para escanear toda la subred
+
+        ArrayList<String> activos = new ArrayList<>();
+
+        System.out.println("Escaneando la red...");
+
+        for (int i = inicio; i <= fin; i++) {
+            String ip = subred + i;
+            if (hacerPing(ip)) {
+                String mac = obtenerMAC(ip);
+                System.out.println("Activo: " + ip + " - MAC: " + mac);
+                activos.add(ip);
+            } else {
+                System.out.println("Inactivo: " + ip);
+            }
+        }
+
+        System.out.println("\nEquipos activos encontrados: " + activos.size());
+    }
+}
